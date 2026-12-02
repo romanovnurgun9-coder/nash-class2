@@ -15,29 +15,27 @@ main{max-width:850px;margin:25px auto;padding:0 16px}
 h2{font-size:21px;margin-top:0}
 input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:7px 0 12px;font-size:15px}
 textarea{min-height:75px}
-button{border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#e8eaf0;color:#333}
-button:disabled{opacity:.5;cursor:wait}
+button{border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#e8eaf0;color:#333;margin:4px 0}
+button:disabled{opacity:.5}
 .primary{background:#252936;color:white;width:100%}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 nav button.active{background:#252936;color:white}
 .item{border:1px solid #eee;border-radius:12px;padding:15px;margin:12px 0}
 .item h3{margin:0 0 8px}
 .item p{color:#666;white-space:pre-wrap}
-small{color:#999}
+small,.muted{color:#888;font-size:14px}
 .delete{background:#fff0f0;color:#c44;margin-top:8px}
 .hidden{display:none!important}
 footer{text-align:center;color:#999;padding:25px}
-.muted{color:#888;font-size:14px}
 .error{color:#c33;white-space:pre-wrap}
 .success{color:#287a45}
 #login{max-width:450px;margin:35px auto}
-#login button{margin-top:8px}
 #adminForm{border:1px solid #eee}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.request{border:1px solid #eee;border-radius:12px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
-
 <header>
 <h1>Наш Класс</h1>
 <p>Всё самое важное для нашего класса в одном месте.</p>
@@ -48,14 +46,25 @@ footer{text-align:center;color:#999;padding:25px}
 <h2>Добро пожаловать!</h2>
 <p>Выбери способ входа.</p>
 <button class="primary" id="studentLogin">Войти как ученик</button>
-<button class="primary" id="showAdmin">Войти как администратор</button>
+<button class="primary" id="showLogin">Войти как учитель или администратор</button>
+<button class="primary" id="showRegister">Регистрация учителя</button>
 
-<div id="adminLogin" class="hidden">
-<h3>Вход администратора</h3>
+<div id="loginBox" class="hidden">
+<h3>Вход</h3>
 <input id="email" type="email" placeholder="Электронная почта">
 <input id="password" type="password" placeholder="Пароль">
-<button class="primary" id="adminLoginBtn">Войти</button>
+<button class="primary" id="loginBtn">Войти</button>
 <button id="backLogin">Назад</button>
+</div>
+
+<div id="registerBox" class="hidden">
+<h3>Заявка учителя</h3>
+<p class="muted">После регистрации дождись одобрения администратора.</p>
+<input id="teacherName" placeholder="Твоё имя">
+<input id="regEmail" type="email" placeholder="Электронная почта">
+<input id="regPassword" type="password" placeholder="Придумай пароль (не менее 6 символов)">
+<button class="primary" id="registerBtn">Отправить заявку</button>
+<button id="backRegister">Назад</button>
 </div>
 <p id="loginMessage" class="error"></p>
 </section>
@@ -68,6 +77,11 @@ footer{text-align:center;color:#999;padding:25px}
 </div>
 <button id="logout">Выйти</button>
 </div>
+
+<section id="adminRequests" class="panel hidden">
+<h2>👩‍🏫 Заявки учителей</h2>
+<div id="requestsList">Загрузка...</div>
+</section>
 
 <nav>
 <button class="active" data-page="home">Главная</button>
@@ -83,7 +97,7 @@ footer{text-align:center;color:#999;padding:25px}
 </section>
 
 <section id="homework" class="hidden">
-<div class="panel adminForm hidden">
+<div class="panel adminForm hidden" id="homeworkForm">
 <h2>📚 Добавить домашнее задание</h2>
 <input id="hwtitle" placeholder="Предмет">
 <textarea id="hwtext" placeholder="Что задали?"></textarea>
@@ -122,14 +136,14 @@ footer{text-align:center;color:#999;padding:25px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
  getAuth,onAuthStateChanged,signInAnonymously,
- signInWithEmailAndPassword,signOut
+ signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
- getDatabase,ref,onValue,push,set,remove
+ getDatabase,ref,onValue,push,set,remove,update
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
- apiKey: "AIzaSyAx-ShQbjzJLSQXU9-obS737-GOWA5whyI",
+ apiKey: "AIzaSyAx-ShQbjzJLSXQ9-obS737-GOWA5whyI",
  authDomain: "nash-class.firebaseapp.com",
  databaseURL: "https://nash-class-default-rtdb.europe-west1.firebasedatabase.app",
  projectId: "nash-class",
@@ -140,33 +154,44 @@ const firebaseConfig = {
 };
 
 const ADMIN_UID = "r7BQ5KAlFgXNpxelXRz77IwhH3K2";
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 
+let user = null;
 let isAdmin = false;
-let stopListening = null;
+let isTeacher = false;
 let data = {homework:{},events:{},news:{}};
+let stops = [];
 
 const $ = id => document.getElementById(id);
 
-function message(text,isError=true){
+function message(text,error=true){
  $("loginMessage").textContent=text;
- $("loginMessage").className=isError?"error":"success";
+ $("loginMessage").className=error?"error":"success";
 }
 
-$("showAdmin").onclick=()=>{
- $("adminLogin").classList.remove("hidden");
- $("showAdmin").classList.add("hidden");
- $("studentLogin").classList.add("hidden");
+function clearListeners(){
+ stops.forEach(stop=>stop());
+ stops=[];
+}
+
+$("showLogin").onclick=()=>{
+ $("loginBox").classList.remove("hidden");
+ $("registerBox").classList.add("hidden");
  message("");
 };
-
+$("showRegister").onclick=()=>{
+ $("registerBox").classList.remove("hidden");
+ $("loginBox").classList.add("hidden");
+ message("");
+};
 $("backLogin").onclick=()=>{
- $("adminLogin").classList.add("hidden");
- $("showAdmin").classList.remove("hidden");
- $("studentLogin").classList.remove("hidden");
+ $("loginBox").classList.add("hidden");
+ message("");
+};
+$("backRegister").onclick=()=>{
+ $("registerBox").classList.add("hidden");
  message("");
 };
 
@@ -177,7 +202,7 @@ $("studentLogin").onclick=async()=>{
  }catch(e){message("Ошибка входа: "+e.message);}
 };
 
-$("adminLoginBtn").onclick=async()=>{
+$("loginBtn").onclick=async()=>{
  const email=$("email").value.trim();
  const password=$("password").value;
  if(!email||!password){message("Заполни почту и пароль.");return;}
@@ -185,6 +210,26 @@ $("adminLoginBtn").onclick=async()=>{
   message("Выполняется вход...",false);
   await signInWithEmailAndPassword(auth,email,password);
  }catch(e){message("Не удалось войти. Проверь почту и пароль.");}
+};
+
+$("registerBtn").onclick=async()=>{
+ const name=$("teacherName").value.trim();
+ const email=$("regEmail").value.trim();
+ const password=$("regPassword").value;
+ if(!name||!email||password.length<6){
+  message("Заполни все поля. Пароль должен быть не короче 6 символов.");
+  return;
+ }
+ try{
+  message("Создаём аккаунт...",false);
+  const credential=await createUserWithEmailAndPassword(auth,email,password);
+  await set(ref(db,"teacherRequests/"+credential.user.uid),{
+   name,email,status:"pending",createdAt:Date.now()
+  });
+  message("Заявка отправлена! Дождись одобрения администратора.",false);
+ }catch(e){
+  message("Не удалось отправить заявку: "+e.message);
+ }
 };
 
 $("logout").onclick=()=>signOut(auth);
@@ -196,7 +241,6 @@ function showPage(id){
   b.classList.toggle("active",b.dataset.page===id);
  });
 }
-
 document.querySelectorAll("nav button").forEach(b=>{
  b.onclick=()=>showPage(b.dataset.page);
 });
@@ -204,26 +248,23 @@ document.querySelectorAll("nav button").forEach(b=>{
 function makeCard(type,id,item){
  const card=document.createElement("div");
  card.className="item";
-
  const title=document.createElement("h3");
  title.textContent=item.title||"Без названия";
-
  const text=document.createElement("p");
  text.textContent=item.text||"";
-
  const date=document.createElement("small");
  date.textContent=item.date?"Дата: "+item.date:"";
-
  card.append(title,text,date);
 
- if(isAdmin){
+ const canDelete=isAdmin || (type==="homework" && isTeacher && item.authorUid===user.uid);
+ if(canDelete){
   const del=document.createElement("button");
   del.className="delete";
   del.textContent="Удалить";
   del.onclick=async()=>{
    if(confirm("Удалить эту публикацию?")){
     try{await remove(ref(db,type+"/"+id));}
-    catch(e){alert("Не удалось удалить публикацию: "+e.message);}
+    catch(e){alert("Не удалось удалить: "+e.message);}
    }
   };
   card.append(document.createElement("br"),del);
@@ -236,7 +277,6 @@ function renderList(type){
  el.replaceChildren();
  const entries=Object.entries(data[type]||{});
  entries.sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
-
  if(!entries.length){
   const empty=document.createElement("p");
   empty.className="muted";
@@ -244,7 +284,6 @@ function renderList(type){
   el.append(empty);
   return;
  }
-
  entries.forEach(([id,item])=>el.append(makeCard(type,id,item)));
 }
 
@@ -256,60 +295,115 @@ function render(){
  " · Объявлений: "+Object.keys(data.news||{}).length;
 }
 
+function updateForms(){
+ $("homeworkForm").classList.toggle("hidden",!(isAdmin||isTeacher));
+ document.querySelectorAll("#events .adminForm,#news .adminForm").forEach(el=>{
+  el.classList.toggle("hidden",!isAdmin);
+ });
+ $("adminRequests").classList.toggle("hidden",!isAdmin);
+ $("roleLabel").textContent=isAdmin?"Администратор":isTeacher?"Учитель":"Ученик";
+}
+
 document.querySelectorAll("[data-add]").forEach(button=>{
  button.onclick=async()=>{
-  if(!isAdmin){alert("Публиковать может только администратор.");return;}
-
   const type=button.dataset.add;
+  if(type==="homework" && !(isAdmin||isTeacher))return;
+  if(type!=="homework" && !isAdmin)return;
+
   const prefix=type==="homework"?"hw":type==="events"?"ev":"new";
   const title=$(prefix+"title").value.trim();
   const text=$(prefix+"text").value.trim();
   const date=type==="news"?"":$(prefix+"date").value;
-
   if(!title||!text){alert("Заполни заголовок и описание!");return;}
 
   button.disabled=true;
   try{
-   const newPost=push(ref(db,type));
-   await set(newPost,{title,text,date,createdAt:Date.now()});
+   const post=push(ref(db,type));
+   const record={title,text,date,createdAt:Date.now()};
+   if(type==="homework")record.authorUid=user.uid;
+   await set(post,record);
    $(prefix+"title").value="";
    $(prefix+"text").value="";
    if(type!=="news")$(prefix+"date").value="";
-  }catch(e){
-   alert("Ошибка публикации: "+e.message);
-  }finally{
-   button.disabled=false;
-  }
+  }catch(e){alert("Ошибка публикации: "+e.message);}
+  finally{button.disabled=false;}
  };
 });
 
-onAuthStateChanged(auth,user=>{
- if(stopListening){stopListening();stopListening=null;}
+function listenRequests(){
+ stops.push(onValue(ref(db,"teacherRequests"),snapshot=>{
+  const box=$("requestsList");
+  box.replaceChildren();
+  const requests=snapshot.val()||{};
+  const pending=Object.entries(requests).filter(([id,r])=>r.status==="pending");
+  if(!pending.length){
+   box.textContent="Новых заявок пока нет.";
+   return;
+  }
+  pending.forEach(([uid,r])=>{
+   const item=document.createElement("div");
+   item.className="request";
+   const info=document.createElement("p");
+   info.textContent=(r.name||"Без имени")+" — "+(r.email||"");
+   const approve=document.createElement("button");
+   approve.className="primary";
+   approve.textContent="Одобрить учителя";
+   approve.onclick=async()=>{
+    approve.disabled=true;
+    try{
+     await update(ref(db),{
+      ["roles/"+uid+"/role"]:"teacher",
+      ["teacherRequests/"+uid+"/status"]:"approved"
+     });
+     alert("Учитель одобрен!");
+    }catch(e){
+     approve.disabled=false;
+     alert("Ошибка: "+e.message);
+    }
+   };
+   item.append(info,approve);
+   box.append(item);
+  });
+ }));
+}
+
+onAuthStateChanged(auth,async currentUser=>{
+ clearListeners();
+ user=currentUser;
+ isAdmin=false;
+ isTeacher=false;
 
  if(!user){
-  isAdmin=false;
   $("login").classList.remove("hidden");
   $("site").classList.add("hidden");
   return;
  }
 
- isAdmin=user.uid===ADMIN_UID;
-
  $("login").classList.add("hidden");
  $("site").classList.remove("hidden");
- $("roleLabel").textContent=isAdmin?"Администратор":"Ученик";
- document.querySelectorAll(".adminForm").forEach(el=>{
-  el.classList.toggle("hidden",!isAdmin);
+ isAdmin=user.uid===ADMIN_UID;
+
+ const paths=["homework","events","news"];
+ paths.forEach(type=>{
+  stops.push(onValue(ref(db,type),snapshot=>{
+   data[type]=snapshot.val()||{};
+   render();
+  },error=>alert("Ошибка загрузки "+type+": "+error.message)));
  });
+
+ if(isAdmin){
+  updateForms();
+  listenRequests();
+ }else{
+  stops.push(onValue(ref(db,"roles/"+user.uid),snapshot=>{
+   isTeacher=snapshot.val()?.role==="teacher";
+   updateForms();
+   render();
+  },error=>alert("Ошибка проверки роли: "+error.message)));
+  updateForms();
+ }
 
  showPage("home");
-
- stopListening=onValue(ref(db),snapshot=>{
-  data=snapshot.val()||{homework:{},events:{},news:{}};
-  render();
- },error=>{
-  alert("Не удалось загрузить публикации: "+error.message);
- });
 });
 </script>
 </body>
