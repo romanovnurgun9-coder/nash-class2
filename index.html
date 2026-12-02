@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Наш Класс</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252936;font-family:Arial,sans-serif}
+header{background:white;padding:25px 20px;border-bottom:1px solid #eee}
+header h1{margin:0;font-size:27px}
+header p{color:#888;margin:8px 0 0}
+main{max-width:850px;margin:25px auto;padding:0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#e8eaf0;color:#333}
+nav button.active{background:#252936;color:white}
+.panel{background:white;padding:20px;border-radius:16px;margin-bottom:16px}
+h2{font-size:21px;margin-top:0}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:7px 0 12px;font-size:15px}
+textarea{min-height:75px;resize:vertical}
+.add{background:#252936;color:white;width:100%;font-size:15px}
+.item{border:1px solid #eee;border-radius:12px;padding:15px;margin:12px 0}
+.item h3{margin:0 0 8px}
+.item p{color:#666;white-space:pre-wrap}
+small{color:#999}
+.delete{background:#fff0f0;color:#c44;margin-top:8px}
+.hidden{display:none}
+footer{text-align:center;color:#999;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>Наш Класс</h1>
+<p>Всё самое важное для нашего класса в одном месте.</p>
+</header>
+<main>
+<nav>
+<button class="active" onclick="show('home',this)">Главная</button>
+<button onclick="show('homework',this)">Домашние задания</button>
+<button onclick="show('events',this)">Мероприятия</button>
+<button onclick="show('news',this)">Объявления</button>
+</nav>
+
+<section id="home" class="panel">
+<h2>Добро пожаловать!</h2>
+<p>Здесь собраны домашние задания, мероприятия и новости нашего класса.</p>
+<div id="summary"></div>
+</section>
+
+<section id="homework" class="hidden">
+<div class="panel">
+<h2>📚 Домашние задания</h2>
+<input id="hwtitle" placeholder="Предмет">
+<textarea id="hwtext" placeholder="Что задали?"></textarea>
+<input id="hwdate" type="date">
+<button class="add" onclick="add('homework')">Опубликовать задание</button>
+</div>
+<div id="homeworkList"></div>
+</section>
+
+<section id="events" class="hidden">
+<div class="panel">
+<h2>📅 Мероприятия</h2>
+<input id="evtitle" placeholder="Название мероприятия">
+<textarea id="evtext" placeholder="Описание мероприятия"></textarea>
+<input id="evdate" type="date">
+<button class="add" onclick="add('events')">Добавить мероприятие</button>
+</div>
+<div id="eventsList"></div>
+</section>
+
+<section id="news" class="hidden">
+<div class="panel">
+<h2>📢 Объявления</h2>
+<input id="newtitle" placeholder="Заголовок">
+<textarea id="newtext" placeholder="Текст объявления"></textarea>
+<button class="add" onclick="add('news')">Опубликовать объявление</button>
+</div>
+<div id="newsList"></div>
+</section>
+</main>
+<footer>Наш Класс · 2026</footer>
+
+<script>
+let data=JSON.parse(localStorage.getItem('classData')||'{"homework":[],"events":[],"news":[]}');
+
+function save(){
+ localStorage.setItem('classData',JSON.stringify(data));
+ render();
+}
+function show(id,btn){
+ document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+}
+function add(type){
+ let prefix=type==='homework'?'hw':type==='events'?'ev':'new';
+ let title=document.getElementById(prefix+'title').value.trim();
+ let text=document.getElementById(prefix+'text').value.trim();
+ let date=type==='news'?'':document.getElementById(prefix+'date').value;
+ if(!title||!text){alert('Заполни заголовок и описание!');return;}
+ data[type].unshift({title,text,date,id:Date.now()});
+ document.getElementById(prefix+'title').value='';
+ document.getElementById(prefix+'text').value='';
+ if(type!=='news')document.getElementById(prefix+'date').value='';
+ save();
+}
+function remove(type,id){
+ if(confirm('Удалить эту запись?')){
+ data[type]=data[type].filter(x=>x.id!==id);
+ save();
+ }
+}
+function renderList(type){
+ let el=document.getElementById(type+'List');
+ el.innerHTML='';
+ data[type].forEach(item=>{
+ let card=document.createElement('div');
+ card.className='panel item';
+ let h=document.createElement('h3');
+ h.textContent=item.title;
+ let p=document.createElement('p');
+ p.textContent=item.text;
+ let date=document.createElement('small');
+ date.textContent=item.date?'Дата: '+item.date:'';
+ let del=document.createElement('button');
+ del.className='delete';
+ del.textContent='Удалить';
+ del.onclick=()=>remove(type,item.id);
+ card.append(h,p,date,document.createElement('br'),del);
+ el.appendChild(card);
+ });
+}
+function render(){
+ ['homework','events','news'].forEach(renderList);
+ document.getElementById('summary').textContent=
+ 'Заданий: '+data.homework.length+
+ ' · Мероприятий: '+data.events.length+
+ ' · Объявлений: '+data.news.length;
+}
+render();
+</script>
+</body>
+</html>
