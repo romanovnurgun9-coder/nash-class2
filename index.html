@@ -2,269 +2,144 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Наш Класс</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f6fa;color:#202638;font-family:Arial,sans-serif}
-header{background:#fff;padding:22px 18px;border-bottom:1px solid #e8eaf0}
-.wrap{max-width:900px;margin:auto}
-h1{margin:0;font-size:27px}
-.sub{color:#7b8292;margin-top:7px}
-main{max-width:900px;margin:22px auto;padding:0 14px}
-.card{background:white;border:1px solid #e8eaf0;border-radius:16px;padding:18px;margin-bottom:16px}
-h2{font-size:20px;margin:0 0 14px}
-input,textarea,button{width:100%;padding:13px;border-radius:10px;font-size:15px;margin:6px 0;border:1px solid #dce0e8}
-textarea{min-height:90px;resize:vertical}
-button{background:#273c75;color:white;border:0;font-weight:bold;cursor:pointer}
-button.secondary{background:#edf0f7;color:#273c75}
-button.delete{background:#fff0f0;color:#b42318;width:auto;padding:8px 12px}
-.hidden{display:none!important}
-.item{border-top:1px solid #edf0f4;padding:14px 0}
-.item:first-child{border-top:0}
-.item h3{margin:0 0 8px;font-size:17px}
-.item p{white-space:pre-wrap;line-height:1.5;margin:0 0 9px}
-.meta{color:#858b99;font-size:12px;margin-bottom:8px}
-.status{font-size:14px;color:#687084;line-height:1.5}
-.tag{display:inline-block;background:#eef2ff;color:#344a9a;border-radius:20px;padding:5px 9px;font-size:12px;margin-bottom:8px}
-footer{text-align:center;color:#9298a5;padding:25px;font-size:13px}
+body{margin:0;background:#f5f6f8;color:#252936;font-family:Arial,sans-serif}
+header{background:white;padding:25px 20px;border-bottom:1px solid #eee}
+header h1{margin:0;font-size:27px}
+header p{color:#888;margin:8px 0 0}
+main{max-width:850px;margin:25px auto;padding:0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#e8eaf0;color:#333}
+nav button.active{background:#252936;color:white}
+.panel{background:white;padding:20px;border-radius:16px;margin-bottom:16px}
+h2{font-size:21px;margin-top:0}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:7px 0 12px;font-size:15px}
+textarea{min-height:75px;resize:vertical}
+.add{background:#252936;color:white;width:100%;font-size:15px}
+.item{border:1px solid #eee;border-radius:12px;padding:15px;margin:12px 0}
+.item h3{margin:0 0 8px}
+.item p{color:#666;white-space:pre-wrap}
+small{color:#999}
+.delete{background:#fff0f0;color:#c44;margin-top:8px}
+.hidden{display:none}
+footer{text-align:center;color:#999;padding:25px}
 </style>
 </head>
 <body>
 <header>
- <div class="wrap">
-  <h1>Наш Класс</h1>
-  <div class="sub">Объявления, домашние задания и мероприятия</div>
- </div>
+<h1>Наш Класс</h1>
+<p>Всё самое важное для нашего класса в одном месте.</p>
 </header>
-
 <main>
- <section class="card" id="loginCard">
-  <h2>Вход</h2>
-  <p class="status">Ученики могут войти без регистрации. Администратор входит по своей почте и паролю.</p>
-  <button id="studentBtn">Войти как ученик</button>
-  <div style="margin-top:14px">
-   <input id="email" type="email" placeholder="Почта администратора">
-   <input id="password" type="password" placeholder="Пароль">
-   <button id="adminBtn">Войти как администратор</button>
-  </div>
-  <p class="status" id="loginMessage"></p>
- </section>
+<nav>
+<button class="active" onclick="show('home',this)">Главная</button>
+<button onclick="show('homework',this)">Домашние задания</button>
+<button onclick="show('events',this)">Мероприятия</button>
+<button onclick="show('news',this)">Объявления</button>
+</nav>
 
- <section class="card hidden" id="accountCard">
-  <div id="accountText"></div>
-  <button class="secondary" id="logoutBtn">Выйти</button>
- </section>
+<section id="home" class="panel">
+<h2>Добро пожаловать!</h2>
+<p>Здесь собраны домашние задания, мероприятия и новости нашего класса.</p>
+<div id="summary"></div>
+</section>
 
- <section id="adminPanel" class="hidden">
-  <div class="card">
-   <h2>Добавить домашнее задание</h2>
-   <input id="hwTitle" placeholder="Предмет или заголовок">
-   <textarea id="hwText" placeholder="Напиши домашнее задание"></textarea>
-   <input id="hwDate" type="text" placeholder="Срок выполнения (например, 5 декабря)">
-   <button id="addHw">Опубликовать задание</button>
-  </div>
-  <div class="card">
-   <h2>Добавить мероприятие</h2>
-   <input id="eventTitle" placeholder="Название мероприятия">
-   <textarea id="eventText" placeholder="Описание мероприятия"></textarea>
-   <input id="eventDate" placeholder="Дата и время">
-   <button id="addEvent">Опубликовать мероприятие</button>
-  </div>
-  <div class="card">
-   <h2>Добавить объявление</h2>
-   <input id="newsTitle" placeholder="Заголовок объявления">
-   <textarea id="newsText" placeholder="Текст объявления"></textarea>
-   <button id="addNews">Опубликовать объявление</button>
-  </div>
- </section>
+<section id="homework" class="hidden">
+<div class="panel">
+<h2>📚 Домашние задания</h2>
+<input id="hwtitle" placeholder="Предмет">
+<textarea id="hwtext" placeholder="Что задали?"></textarea>
+<input id="hwdate" type="date">
+<button class="add" onclick="add('homework')">Опубликовать задание</button>
+</div>
+<div id="homeworkList"></div>
+</section>
 
- <section class="card">
-  <h2>Домашние задания</h2>
-  <div id="homeworkList" class="status">Загрузка...</div>
- </section>
- <section class="card">
-  <h2>Мероприятия</h2>
-  <div id="eventsList" class="status">Загрузка...</div>
- </section>
- <section class="card">
-  <h2>Объявления</h2>
-  <div id="newsList" class="status">Загрузка...</div>
- </section>
+<section id="events" class="hidden">
+<div class="panel">
+<h2>📅 Мероприятия</h2>
+<input id="evtitle" placeholder="Название мероприятия">
+<textarea id="evtext" placeholder="Описание мероприятия"></textarea>
+<input id="evdate" type="date">
+<button class="add" onclick="add('events')">Добавить мероприятие</button>
+</div>
+<div id="eventsList"></div>
+</section>
+
+<section id="news" class="hidden">
+<div class="panel">
+<h2>📢 Объявления</h2>
+<input id="newtitle" placeholder="Заголовок">
+<textarea id="newtext" placeholder="Текст объявления"></textarea>
+<button class="add" onclick="add('news')">Опубликовать объявление</button>
+</div>
+<div id="newsList"></div>
+</section>
 </main>
-<footer>Наш Класс · Общая классная страница</footer>
+<footer>Наш Класс · 2026</footer>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
- getAuth, signInAnonymously, signInWithEmailAndPassword,
- signOut, onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
- getDatabase, ref, onValue, push, set, remove
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script>
+let data=JSON.parse(localStorage.getItem('classData')||'{"homework":[],"events":[],"news":[]}');
 
-const firebaseConfig = {
- apiKey: "AIzaSyAx-ShQbjzJLSXQU9-obS737-GOWA5whyI",
- authDomain: "nash-class.firebaseapp.com",
- databaseURL: "https://nash-class-default-rtdb.europe-west1.firebasedatabase.app",
- projectId: "nash-class",
- storageBucket: "nash-class.firebasestorage.app",
- messagingSenderId: "586610115506",
- appId: "1:586610115506:web:fbfc807fa095984214daab",
- measurementId: "G-32J0K9183W"
-};
-
-const ADMIN_UID = "r7BQ5KAlFgXNpxelXRz77IwhH3K2";
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getDatabase(app);
-
-const $ = id => document.getElementById(id);
-let isAdmin = false;
-let currentUser = null;
-
-function message(text){
- $("loginMessage").textContent = text;
+function save(){
+ localStorage.setItem('classData',JSON.stringify(data));
+ render();
 }
-
-function safe(value){
- return String(value ?? "").replace(/[&<>"']/g, ch => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
- }[ch]));
+function show(id,btn){
+ document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
 }
-
-$("studentBtn").onclick = async () => {
- try {
-  message("Выполняется вход...");
-  await signInAnonymously(auth);
- } catch(e) {
-  message("Ошибка входа: " + e.code);
+function add(type){
+ let prefix=type==='homework'?'hw':type==='events'?'ev':'new';
+ let title=document.getElementById(prefix+'title').value.trim();
+ let text=document.getElementById(prefix+'text').value.trim();
+ let date=type==='news'?'':document.getElementById(prefix+'date').value;
+ if(!title||!text){alert('Заполни заголовок и описание!');return;}
+ data[type].unshift({title,text,date,id:Date.now()});
+ document.getElementById(prefix+'title').value='';
+ document.getElementById(prefix+'text').value='';
+ if(type!=='news')document.getElementById(prefix+'date').value='';
+ save();
+}
+function remove(type,id){
+ if(confirm('Удалить эту запись?')){
+ data[type]=data[type].filter(x=>x.id!==id);
+ save();
  }
-};
-
-$("adminBtn").onclick = async () => {
- const email = $("email").value.trim();
- const password = $("password").value;
- if(!email || !password){
-  message("Введи почту и пароль.");
-  return;
- }
- try {
-  message("Выполняется вход...");
-  await signInWithEmailAndPassword(auth,email,password);
- } catch(e) {
-  message("Не удалось войти: " + e.code);
- }
-};
-
-$("logoutBtn").onclick = async () => {
- try { await signOut(auth); }
- catch(e){ alert("Ошибка выхода: " + e.code); }
-};
-
-onAuthStateChanged(auth, user => {
- currentUser = user;
- isAdmin = !!user && user.uid === ADMIN_UID;
-
- $("loginCard").classList.toggle("hidden",!!user);
- $("accountCard").classList.toggle("hidden",!user);
- $("adminPanel").classList.toggle("hidden",!isAdmin);
-
- if(user){
-  $("accountText").textContent = isAdmin
-   ? "Ты вошёл как администратор."
-   : "Ты вошёл как ученик. Доступен просмотр публикаций.";
- }
-});
-
-function listen(path,containerId){
- onValue(ref(db,path), snapshot => {
-  const container = $(containerId);
-  const data = snapshot.val();
-
-  if(!data){
-   container.innerHTML = "Пока публикаций нет.";
-   return;
-  }
-
-  const entries = Object.entries(data).reverse();
-  container.innerHTML = entries.map(([id,item]) => {
-   if(typeof item !== "object" || item === null) item = {text:String(item)};
-   const title = item.title || item.subject || "Без заголовка";
-   const body = item.text || item.description || item.homework || "";
-   const date = item.date || item.deadline || "";
-   const created = item.createdAt
-    ? new Date(item.createdAt).toLocaleString("ru-RU")
-    : "";
-
-   return `
-    <div class="item">
-     <h3>${safe(title)}</h3>
-     ${date ? `<div class="tag">${safe(date)}</div>` : ""}
-     <p>${safe(body)}</p>
-     ${created ? `<div class="meta">Опубликовано: ${safe(created)}</div>` : ""}
-     ${isAdmin ? `<button class="delete" data-path="${path}" data-id="${safe(id)}">Удалить</button>` : ""}
-    </div>`;
-  }).join("");
-
-  container.querySelectorAll(".delete").forEach(button => {
-   button.onclick = async () => {
-    if(!isAdmin) return;
-    if(!confirm("Удалить эту публикацию?")) return;
-    try {
-     await remove(ref(db,button.dataset.path + "/" + button.dataset.id));
-    } catch(e) {
-     alert("Не удалось удалить: " + e.code);
-    }
-   };
-  });
- }, error => {
-  $(containerId).textContent = "Не удалось загрузить данные: " + error.code;
+}
+function renderList(type){
+ let el=document.getElementById(type+'List');
+ el.innerHTML='';
+ data[type].forEach(item=>{
+ let card=document.createElement('div');
+ card.className='panel item';
+ let h=document.createElement('h3');
+ h.textContent=item.title;
+ let p=document.createElement('p');
+ p.textContent=item.text;
+ let date=document.createElement('small');
+ date.textContent=item.date?'Дата: '+item.date:'';
+ let del=document.createElement('button');
+ del.className='delete';
+ del.textContent='Удалить';
+ del.onclick=()=>remove(type,item.id);
+ card.append(h,p,date,document.createElement('br'),del);
+ el.appendChild(card);
  });
 }
-
-listen("homework","homeworkList");
-listen("events","eventsList");
-listen("news","newsList");
-
-async function publish(path,titleId,textId,dateId){
- if(!isAdmin){
-  alert("Публиковать может только администратор.");
-  return;
- }
- const title = $(titleId).value.trim();
- const text = $(textId).value.trim();
- const date = dateId ? $(dateId).value.trim() : "";
-
- if(!title || !text){
-  alert("Заполни заголовок и текст.");
-  return;
- }
- try {
-  const newRef = push(ref(db,path));
-  await set(newRef,{
-   title,
-   text,
-   date,
-   createdAt: Date.now()
-  });
-  $(titleId).value = "";
-  $(textId).value = "";
-  if(dateId) $(dateId).value = "";
-  alert("Опубликовано!");
- } catch(e) {
-  alert("Ошибка публикации: " + e.code);
- }
+function render(){
+ ['homework','events','news'].forEach(renderList);
+ document.getElementById('summary').textContent=
+ 'Заданий: '+data.homework.length+
+ ' · Мероприятий: '+data.events.length+
+ ' · Объявлений: '+data.news.length;
 }
-
-$("addHw").onclick = () =>
- publish("homework","hwTitle","hwText","hwDate");
-$("addEvent").onclick = () =>
- publish("events","eventTitle","eventText","eventDate");
-$("addNews").onclick = () =>
- publish("news","newsTitle","newsText",null);
+render();
 </script>
 </body>
 </html>
